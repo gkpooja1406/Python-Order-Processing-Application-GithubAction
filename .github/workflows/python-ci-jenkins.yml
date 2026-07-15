@@ -3,8 +3,10 @@ name: Python CI and Jenkins Trigger
 on:
   push:
     branches: [main]
+
   pull_request:
     branches: [main]
+
   workflow_dispatch:
 
 env:
@@ -17,6 +19,7 @@ env:
 
 jobs:
   python-ci:
+    name: Python CI
     runs-on: ubuntu-latest
     environment: development
 
@@ -39,6 +42,8 @@ jobs:
         run: ruff check .
 
       - name: Run unit tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: pytest -v --junitxml=test-results.xml
 
       - name: Run Python application
@@ -55,6 +60,7 @@ jobs:
             test-results.xml
 
   trigger-jenkins:
+    name: Trigger Jenkins
     needs: python-ci
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request'
@@ -69,13 +75,23 @@ jobs:
           JENKINS_JOB_NAME: ${{ vars.JENKINS_JOB_NAME }}
         run: |
           set -euo pipefail
-          STATUS=$(curl --silent --show-error --output response.txt --write-out "%{http_code}" \
+
+          echo "Triggering Jenkins job: ${JENKINS_JOB_NAME}"
+
+          STATUS=$(curl \
+            --silent \
+            --show-error \
+            --output response.txt \
+            --write-out "%{http_code}" \
             --user "${JENKINS_USER}:${JENKINS_API_TOKEN}" \
             --request POST \
             "${JENKINS_URL}/job/${JENKINS_JOB_NAME}/buildWithParameters?GIT_BRANCH=${GITHUB_REF_NAME}")
+
           cat response.txt || true
+
           if [[ "$STATUS" != "200" && "$STATUS" != "201" && "$STATUS" != "202" ]]; then
             echo "Jenkins trigger failed with HTTP status $STATUS"
             exit 1
           fi
+
           echo "Jenkins build triggered successfully."
