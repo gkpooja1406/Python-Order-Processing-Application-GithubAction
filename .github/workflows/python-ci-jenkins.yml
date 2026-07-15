@@ -2,10 +2,12 @@ name: Python CI and Jenkins Trigger
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
 
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
   workflow_dispatch:
 
@@ -85,7 +87,7 @@ jobs:
             --write-out "%{http_code}" \
             --user "${JENKINS_USER}:${JENKINS_API_TOKEN}" \
             --request POST \
-            "${JENKINS_URL}/job/${JENKINS_JOB_NAME}/buildWithParameters?GIT_BRANCH=${GITHUB_REF_NAME}")
+            "${JENKINS_URL}/job/${JENKINS_JOB_NAME}/build")
 
           cat response.txt || true
 
